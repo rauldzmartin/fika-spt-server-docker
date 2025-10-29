@@ -2,7 +2,7 @@
 
 build_dir=/opt/build
 mounted_dir=/opt/server
-spt_binary=SPT.Server.Linux
+spt_binary=SPT.Server
 uid=${UID:-1000}
 gid=${GID:-1000}
 
@@ -234,24 +234,7 @@ set_num_headless_profiles() {
 install_spt() {
     # Remove the server files, since databases tend to be different between versions
     rm -rf $spt_data_dir
-
-    # If FORCE_SPT_VERSION is set, download and override the built in version with provided version
-    # Archive stored in root mounted folder. Supports user manually supplying the release archive
-    if [[ -n ${force_spt_version} ]]; then
-        echo "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
-        echo "!! Forcing SPT version to $force_spt_version     !!"
-        echo "!! SPT auto-update is disabled                    !!"
-        echo "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
-        cd ${mounted_dir}
-        # check if archive already exists, and extract if so
-        if [[ ! -f ${forced_spt_version_archive} ]]; then
-            echo "Downloading https://spt-releases.modd.in/SPT-${force_spt_version}.7z"
-            curl -sL "https://spt-releases.modd.in/SPT-${force_spt_version}.7z" -o ${forced_spt_version_archive}
-        fi
-        7zz x ${forced_spt_version_archive} -aoa 
-    else
-        cp -r $build_dir/* $mounted_dir
-    fi
+    cp -r $build_dir/* $mounted_dir
     make_and_own_spt_dirs
 }
 
