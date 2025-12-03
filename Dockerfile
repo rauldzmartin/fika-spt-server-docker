@@ -1,4 +1,5 @@
-FROM mcr.microsoft.com/dotnet/sdk:9.0-bookworm-slim-arm64v8 AS build
+FROM mcr.microsoft.com/dotnet/sdk:9.0-bookworm-slim AS build
+ARG TARGETARCH
 
 USER root
 RUN apt update && apt install -y --no-install-recommends \
@@ -22,10 +23,17 @@ RUN git clone --depth 1 --branch $SPT_VERSION https://github.com/sp-tarkov/serve
 WORKDIR /tmp/spt
 RUN git lfs pull
 
-RUN dotnet publish ./SPTarkov.Server/SPTarkov.Server.csproj \
+RUN if [ "$TARGETARCH" = "amd64" ]; then \
+        RID=linux-x64; \
+    elif [ "$TARGETARCH" = "arm64" ]; then \
+        RID=linux-arm64; \
+    else \
+        echo "Unsupported architecture: $TARGETARCH" && exit 1; \
+    fi && \
+    dotnet publish ./SPTarkov.Server/SPTarkov.Server.csproj \
     -c $SPT_BUILD_CONFIG \
     -f net9.0 \
-    -r linux-arm64 \
+    -r $RID \
     -p:IncludeNativeLibrariesForSelfExtract=true \
     --self-contained false \
     -p:SptBuildType=$SPT_BUILD_TYPE \
@@ -34,11 +42,11 @@ RUN dotnet publish ./SPTarkov.Server/SPTarkov.Server.csproj \
     -p:SptCommit=$(git rev-parse --short HEAD) \
     -p:IsPublish=true
     
-RUN rm -f SPTarkov.Server/bin/$SPT_BUILD_CONFIG/net9.0/linux-arm64/publish/*.pdb && \
-    mv SPTarkov.Server/bin/$SPT_BUILD_CONFIG/net9.0/linux-arm64/publish /opt/build && \
+RUN rm -f SPTarkov.Server/bin/$SPT_BUILD_CONFIG/net9.0/*/publish/*.pdb && \
+    mv SPTarkov.Server/bin/$SPT_BUILD_CONFIG/net9.0/*/publish /opt/build && \
     rm -rf /tmp/spt
 
-FROM mcr.microsoft.com/dotnet/aspnet:9.0-bookworm-slim-arm64v8
+FROM mcr.microsoft.com/dotnet/aspnet:9.0-bookworm-slim
 COPY --from=build /opt/build /opt/build/SPT
 
 RUN apt update && apt install -y --no-install-recommends \
@@ -56,6 +64,7 @@ RUN apt update && apt install -y --no-install-recommends \
 WORKDIR /opt/build
 
 COPY entrypoint.sh /usr/bin/entrypoint
+RUN sed -i 's/\r$//' /usr/bin/entrypoint
 COPY scripts/backup.sh /usr/bin/backup
 COPY scripts/download_unzip_install_mods.sh /usr/bin/download_unzip_install_mods
 COPY data/cron/cron_backup_spt /etc/cron.d/cron_backup_spt

@@ -2,7 +2,7 @@
 
 build_dir=/opt/build
 mounted_dir=/opt/server
-spt_binary=SPT.Server
+spt_binary=SPT.Server.Linux
 uid=${UID:-1000}
 gid=${GID:-1000}
 
@@ -23,7 +23,15 @@ spt_data_dir=$spt_dir/SPT_Data
 enable_spt_listen_on_all_networks=${LISTEN_ALL_NETWORKS:-false}
 
 
-fika_version=${FIKA_VERSION:-1.0.4}
+requested_fika_version=${FIKA_VERSION:-1.0.4}
+
+if [ "$requested_fika_version" = "latest" ]; then
+    echo "Resolving latest Fika version..."
+    fika_version=$(curl -s https://api.github.com/repos/project-fika/Fika-Server-CSharp/releases/latest | jq -r .tag_name | sed 's/^v//')
+    echo "Latest Fika version resolved to: $fika_version"
+else
+    fika_version=$requested_fika_version
+fi
 install_fika=${INSTALL_FIKA:-false}
 fika_backup_dir=$backup_dir/fika/$(date +%Y%m%dT%H%M)
 fika_config_path=assets/configs/fika.jsonc
@@ -53,6 +61,14 @@ enforce_spt_4_structure() {
                 mv "$item" $spt_dir
             fi
         done
+    fi
+    
+    # Create symlink for NarcoNet to resolve ../BepInEx paths correctly
+    # Server runs from /opt/build/SPT, so ../BepInEx resolves to /opt/BepInEx
+    # But actual files are in /opt/server/BepInEx
+    if [ ! -L /opt/BepInEx ] && [ -d $mounted_dir/BepInEx ]; then
+        echo "Creating BepInEx symlink for NarcoNet compatibility"
+        ln -sf $mounted_dir/BepInEx /opt/BepInEx
     fi
 }
 

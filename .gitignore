@@ -1,0 +1,35 @@
+# Server data (contains game files, profiles, mods)
+server/
+
+# Docker volumes
+data/
+
+# Backups
+*.backup
+backups/
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.temp
+*.zip
+temp_*/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Build artifacts
+*.dll.old
+*.exe.old
