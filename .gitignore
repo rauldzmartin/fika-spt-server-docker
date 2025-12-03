@@ -1,0 +1,38 @@
+# Logs
+*.log
+server/SPT/user/logs/
+server/SPT/BepInEx/*.log
+server/SPT/user/mods/*/logs/
+
+# Backups
+server/backups/
+
+# Cache
+server/SPT/user/cache/
+server/SPT/BepInEx/cache/
+server/SPT/BepInEx/plugins/*/cache/
+
+# User Profiles (datos sensibles)
+server/SPT/user/profiles/
+!server/SPT/user/profiles/.gitkeep
+
+# Mods downloads
+server/mods_download/
+!server/mods_download/mod_urls_to_download.txt
+
+# OS Files
+.DS_Store
+Thumbs.db
+*.tmp
+*.temp
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Docker
+.env
+docker-compose.override.yml
